@@ -99,6 +99,38 @@ def index():
                     # If parsing fails, default to losers or handle appropriately. 
                     # Here we treat 0 as gainer.
                     gainers.append(row)
+            
+            # Filter Gainers based on % specified ranges
+            # Ranges: 1.5-1.6, 2.5-2.6, 4.0-4.1
+            pct_chng_col = next((col for col in all_columns if "%CHNG" in col), None)
+            if pct_chng_col:
+                filtered_gainers = []
+                for row in gainers:
+                    try:
+                        pct_val = float(row.get(pct_chng_col, "0").replace(",", ""))
+                        if (1.5 <= pct_val <= 1.65) or \
+                           (2.5 <= pct_val <= 2.65) or \
+                           (4.0 <= pct_val <= 4.15):
+                            filtered_gainers.append(row)
+                    except:
+                        pass
+                gainers = filtered_gainers
+                
+                # Filter Losers based on % specified ranges (mirroring gainers logic for negative values)
+                # Ranges: -1.5 to -1.6, -2.5 to -2.6, -4.0 to -4.1
+                filtered_losers = []
+                for row in losers:
+                    try:
+                        pct_val = float(row.get(pct_chng_col, "0").replace(",", ""))
+                        # Check ranges (note: -1.6 is smaller than -1.5)
+                        if (-1.65 <= pct_val <= -1.5) or \
+                           (-2.65 <= pct_val <= -2.5) or \
+                           (-4.15 <= pct_val <= -4.0):
+                            filtered_losers.append(row)
+                    except:
+                        pass
+                losers = filtered_losers
+                
         else:
             gainers = data # Fallback if no CHNG column found
             
