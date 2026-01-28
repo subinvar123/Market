@@ -100,32 +100,62 @@ def index():
                     # Here we treat 0 as gainer.
                     gainers.append(row)
             
-            # Filter Gainers based on % specified ranges
-            # Ranges: 1.5-1.6, 2.5-2.6, 4.0-4.1
+            # Filter Gainers based on % specified ranges and LTP >= HIGH
+            # Ranges: 1.5-1.65, 2.5-2.65, 4.0-4.15
             pct_chng_col = next((col for col in all_columns if "%CHNG" in col), None)
+            ltp_col = next((col for col in all_columns if "LTP" in col), None)
+            high_col = next((col for col in all_columns if "HIGH" in col), None)
+            low_col = next((col for col in all_columns if "LOW" in col), None)
+            
+            low_col = next((col for col in all_columns if "LOW" in col), None)
+            
             if pct_chng_col:
                 filtered_gainers = []
                 for row in gainers:
                     try:
                         pct_val = float(row.get(pct_chng_col, "0").replace(",", ""))
-                        if (1.5 <= pct_val <= 1.65) or \
-                           (2.5 <= pct_val <= 2.65) or \
-                           (4.0 <= pct_val <= 4.15):
+                        
+                        # Check percentage ranges
+                        in_range = (1.5 <= pct_val <= 1.65) or \
+                                   (2.5 <= pct_val <= 2.65) or \
+                                   (4.0 <= pct_val <= 4.15)
+                        
+                        # Check LTP >= HIGH (User requested LTP > HIGH, effectively LTP >= HIGH)
+                        at_high = False
+                        if ltp_col and high_col:
+                            ltp_val = float(row.get(ltp_col, "0").replace(",", ""))
+                            high_val = float(row.get(high_col, "0").replace(",", ""))
+                            if ltp_val >= high_val:
+                                at_high = True
+                        
+                        if in_range and at_high:
                             filtered_gainers.append(row)
                     except:
                         pass
                 gainers = filtered_gainers
                 
-                # Filter Losers based on % specified ranges (mirroring gainers logic for negative values)
-                # Ranges: -1.5 to -1.6, -2.5 to -2.6, -4.0 to -4.1
+                # Filter Losers based on % specified ranges and LTP <= LOW (Trading at Low)
+                # Ranges: -1.5 to -1.65, -2.5 to -2.65, -4.0 to -4.15
                 filtered_losers = []
                 for row in losers:
                     try:
                         pct_val = float(row.get(pct_chng_col, "0").replace(",", ""))
-                        # Check ranges (note: -1.6 is smaller than -1.5)
-                        if (-1.65 <= pct_val <= -1.5) or \
-                           (-2.65 <= pct_val <= -2.5) or \
-                           (-4.15 <= pct_val <= -4.0):
+                        
+                        # Check percentage ranges
+                        in_range = (-1.65 <= pct_val <= -1.5) or \
+                                   (-2.65 <= pct_val <= -2.5) or \
+                                   (-4.15 <= pct_val <= -4.0)
+                        
+                        # Check LTP <= LOW (Effectively LTP == LOW)
+                        at_low = False
+                        if ltp_col and low_col:
+                            ltp_val = float(row.get(ltp_col, "0").replace(",", ""))
+                            low_val = float(row.get(low_col, "0").replace(",", ""))
+                            # Use <= to catch floating point close equality or exact match
+                            if ltp_val <= low_val:
+                                at_low = True
+                        
+                        if in_range and at_low:
                             filtered_losers.append(row)
                     except:
                         pass
